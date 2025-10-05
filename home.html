@@ -1,0 +1,202 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather Dashboard</title>
+    <link rel="icon" type="image/x-icon" href="weather.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(to right, #283e51, #485563);
+            font-family: 'Segoe UI', sans-serif;
+            color: wheat;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: white;
+        }
+
+        input, button {
+            border-radius: 50px;
+        }
+
+        #hourlyForecast div, #fiveDayForecast div {
+            min-width: 80px;
+            flex: 1 1 30%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mb-3">
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="darkModeToggle">
+                <label class="form-check-label text-white" for="darkModeToggle">Dark Mode</label>
+            </div>
+            <div class="input-group w-100 w-md-50">
+                <input type="text" id="cityInput" class="form-control" placeholder="Search for your preferred city..." />
+                <button class="btn btn-primary" id="searchBtn">Search</button>
+            </div>
+            <button class="btn btn-success w-100 w-md-auto" id="locateBtn">📍 Current Location</button>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <div class="card glass-card text-center p-3 h-100">
+                    <h2 id="cityName">City</h2>
+                    <h3 id="date">--</h3>
+                    <h1 id="time">--:--</h1>
+                </div>
+            </div>
+            <div class="col-12 col-md-8">
+                <div class="card glass-card p-4 h-100">
+                    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-center gap-4">
+                        <div class="text-center text-lg-start">
+                            <h1 id="temp">--°C</h1>
+                            <p id="weatherDesc">Sunny</p>
+                            <p>Feels like: <span id="feelsLike">--</span>°C</p>
+                        </div>
+                        <div class="text-center">
+                            <img id="weatherIcon" src="" alt="icon" width="100" />
+                        </div>
+                        <div class="text-center text-lg-start">
+                            <p>☀️ Sunrise: <span id="sunrise">--</span></p>
+                            <p>🌇 Sunset: <span id="sunset">--</span></p>
+                            <p>💧 Humidity: <span id="humidity">--</span>%</p>
+                            <p>🌬️ Wind: <span id="wind">--</span> km/h</p>
+                            <p>🔭 Pressure: <span id="pressure">--</span> hPa</p>
+                            <p>☀️ UV: <span id="uv">--</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4 g-3">
+            <div class="col-12 col-lg-6">
+                <div class="card glass-card p-3 h-100">
+                    <h4>5 Days Forecast:</h4>
+                    <div id="fiveDayForecast" class="d-flex flex-wrap justify-content-center gap-3 text-center">
+                        <!-- Dynamic Forecast -->
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-6">
+                <div class="card glass-card p-3 h-100">
+                    <h4>Hourly Forecast:</h4>
+                    <div id="hourlyForecast" class="d-flex flex-wrap justify-content-center gap-3 text-center">
+                        <!-- Dynamic Forecast -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "9853529265c5cf9fa015b82c37a4adfd"; // Replace with your actual API key
+
+        function fetchWeather(city) {
+            const url = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`;
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById("cityName").textContent = data.name;
+                    document.getElementById("temp").textContent = Math.round(data.main.temp) + "°C";
+                    document.getElementById("feelsLike").textContent = Math.round(data.main.feels_like);
+                    document.getElementById("weatherDesc").textContent = data.weather[0].description;
+                    document.getElementById("humidity").textContent = data.main.humidity;
+                    document.getElementById("wind").textContent = data.wind.speed;
+                    document.getElementById("pressure").textContent = data.main.pressure;
+                    document.getElementById("weatherIcon").src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+
+                    const sunrise = new Date(data.sys.sunrise * 1000);
+                    const sunset = new Date(data.sys.sunset * 1000);
+                    document.getElementById("sunrise").textContent = sunrise.toLocaleTimeString();
+                    document.getElementById("sunset").textContent = sunset.toLocaleTimeString();
+                    document.getElementById("uv").textContent = "--"; // UV not provided in this API
+
+                    fetchForecast(data.coord.lat, data.coord.lon);
+                })
+                .catch(err => alert("City not found"));
+        }
+
+        function fetchForecast(lat, lon) {
+            const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`;
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    const hourly = data.list.slice(0, 6);
+                    const hourlyHTML = hourly.map(hour => {
+                        const time = new Date(hour.dt * 1000);
+                        return `<div>
+                                        <h6>${time.getHours()}:00</h6>
+                                        <img src="https://openweathermap.org/img/wn/${hour.weather[0].icon}.png" alt="" />
+                                        <p>${Math.round(hour.main.temp)}°C</p>
+                                    </div>`;
+                    }).join('');
+                    document.getElementById("hourlyForecast").innerHTML = hourlyHTML;
+
+                    const dailyMap = {};
+                    data.list.forEach(item => {
+                        const date = new Date(item.dt * 1000).toLocaleDateString();
+                        if (!dailyMap[date]) dailyMap[date] = [];
+                        dailyMap[date].push(item);
+                    });
+
+                    const dailyHTML = Object.entries(dailyMap)
+                        .slice(0, 5)
+                        .map(([date, entries]) => {
+                            const temps = entries.map(e => e.main.temp);
+                            const avgTemp = Math.round(temps.reduce((a, b) => a + b, 0) / temps.length);
+                            const icon = entries[0].weather[0].icon;
+                            const weekday = new Date(entries[0].dt * 1000).toLocaleDateString(undefined, { weekday: 'short' });
+                            return `<div>
+                                            <h6>${weekday}</h6>
+                                            <img src="https://openweathermap.org/img/wn/${icon}.png" alt="" />
+                                            <p>${avgTemp}°C</p>
+                                        </div>`;
+                        }).join('');
+                    document.getElementById("fiveDayForecast").innerHTML = dailyHTML;
+                });
+        }
+
+        document.getElementById("searchBtn").addEventListener("click", () => {
+            const city = document.getElementById("cityInput").value.trim();
+            if (city) fetchWeather(city);
+        });
+
+        document.getElementById("locateBtn").addEventListener("click", () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    const { latitude, longitude } = pos.coords;
+                    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}&units=metric`;
+                    fetch(url)
+                        .then(res => res.json())
+                        .then(data => fetchWeather(data.name));
+                });
+            }
+        });
+
+        document.getElementById("darkModeToggle").addEventListener("change", function () {
+            document.body.classList.toggle("bg-dark");
+        });
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById("time").textContent = now.toLocaleTimeString();
+            document.getElementById("date").textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        fetchWeather("Bielefeld");
+    </script>
+</body>
+</html>
